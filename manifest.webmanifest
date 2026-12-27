@@ -1,0 +1,9 @@
+{
+  "name": "2027: In Motion",
+  "short_name": "In Motion",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0b1020",
+  "theme_color": "#111827",
+  "description": "A calm weekly routine and progress tracker."
+}

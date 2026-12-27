@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111827">
+<title>2027: In Motion</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{--bg:#0b1020;--panel:#131b2e;--panel2:#1a2540;--ink:#edf2ff;--muted:#9aa8c4;--line:#293653;--accent:#b7d5ff;--good:#9ad9b4;--warn:#f0c982;--bad:#e7a0a0}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#10182b,#090e1a 55%);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button,input,textarea,select{font:inherit}button{cursor:pointer}
+.wrap{max-width:1100px;margin:auto;padding:22px 18px 90px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:22px}.eyebrow{color:var(--muted);font-size:11px;letter-spacing:.18em;font-weight:700}.brand{font-size:24px;letter-spacing:.02em;font-weight:800;margin:3px 0}.sub{color:var(--muted);font-size:13px}.pill{border:1px solid var(--line);border-radius:999px;padding:7px 11px;color:var(--muted);font-size:12px}
+nav{display:flex;gap:7px;overflow:auto;padding:5px 0 14px;margin-bottom:12px}nav button,.btn{background:var(--panel);border:1px solid var(--line);color:var(--ink);border-radius:11px;padding:9px 13px;white-space:nowrap}nav button.active,.btn.primary{background:var(--accent);color:#101827;border-color:var(--accent);font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:13px}.card{background:rgba(19,27,46,.94);border:1px solid var(--line);border-radius:17px;padding:16px;min-width:0}.span8{grid-column:span 8}.span7{grid-column:span 7}.span6{grid-column:span 6}.span5{grid-column:span 5}.span4{grid-column:span 4}.span12{grid-column:span 12}
+h2{font-size:18px;margin:0 0 12px}h3{font-size:14px;margin:0 0 8px}.muted{color:var(--muted)}.big{font-size:30px;font-weight:800;letter-spacing:-.04em}.small{font-size:12px;color:var(--muted)}.stats{display:flex;align-items:end;justify-content:space-between;gap:8px}.bar{height:7px;background:#26334e;border-radius:20px;overflow:hidden;margin-top:10px}.bar>i{display:block;height:100%;background:var(--accent);border-radius:20px}
+.row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.between{display:flex;justify-content:space-between;align-items:center;gap:10px}.stack{display:grid;gap:10px}.task{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.task:last-child{border:0}.task input{width:18px;height:18px;accent-color:#b7d5ff}.task label{flex:1}.tag{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:3px 7px}
+input,textarea,select{background:#0d1527;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px;width:100%;outline:none}textarea{min-height:86px;resize:vertical}.field{display:grid;gap:5px}.field label{font-size:12px;color:var(--muted)}.btn.smallbtn{padding:7px 10px;font-size:12px}.btn.ghost{background:transparent}.btn.danger{border-color:#704747;color:#ffc4c4}
+.day{border:1px solid var(--line);border-radius:12px;padding:11px;background:#10192b}.day h3{display:flex;justify-content:space-between}.day p{font-size:12px;color:var(--muted);margin:4px 0}.day.current{border-color:var(--accent);box-shadow:0 0 0 1px #b7d5ff33}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px}.notice{border-left:3px solid var(--warn);padding:10px 12px;background:#241f19;border-radius:8px;color:#ead8b5;font-size:13px}
+.hidden{display:none!important}.view{display:none}.view.active{display:block}.empty{padding:20px;text-align:center;color:var(--muted)}
+.progressitem{padding:12px 0;border-bottom:1px solid var(--line)}.progressitem:last-child{border:0}.kpi{font-size:22px;font-weight:750}
+footer{color:var(--muted);font-size:11px;text-align:center;margin-top:22px}
+@media(max-width:720px){.span8,.span7,.span6,.span5,.span4{grid-column:span 12}.week{grid-template-columns:repeat(2,minmax(0,1fr))}.top{align-items:flex-start}.big{font-size:26px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+ <div><div class="eyebrow">PERSONAL OPERATING SYSTEM</div><div class="brand">2027: IN MOTION</div><div class="sub">Return. Don't restart.</div></div>
+ <div class="pill" id="todayLabel">2027</div>
+</header>
+<nav>
+ <button class="active" data-view="today">Today</button><button data-view="week">Weekly plan</button><button data-view="progress">Progress</button><button data-view="reset">Return to routine</button><button data-view="settings">Settings & backup</button>
+</nav>
+
+<section id="today" class="view active">
+ <div class="grid">
+  <div class="card span8">
+   <div class="between"><div><div class="eyebrow">DAILY CHECK-IN</div><h2 id="todayHeading">Today</h2></div><input id="datePick" type="date" style="max-width:155px"></div>
+   <div id="todayTasks"></div>
+   <div class="row" style="margin-top:12px"><button class="btn smallbtn" id="addTask">+ Add today's task</button><span class="small">Mark complete, partial or skipped. No catch-up debt.</span></div>
+  </div>
+  <div class="card span4">
+   <div class="eyebrow">THIS WEEK</div><div class="stats"><div><div class="big" id="weekPercent">0%</div><div class="small">Routine completion</div></div><div class="kpi" id="weekDone">0 / 0</div></div>
+   <div class="bar"><i id="weekBar" style="width:0%"></i></div>
+   <div class="small" style="margin-top:12px">Partial sessions count as showing up. Review progress separately from consistency.</div>
+  </div>
+  <div class="card span6">
+   <h2>What moved forward?</h2>
+   <div class="field"><label>Creative progress / next action</label><textarea id="creativeNote" placeholder="e.g. Flow Machina — built the main groove; next: arrange the second section."></textarea></div>
+   <div class="field" style="margin-top:10px"><label>Health, home or relationship note</label><textarea id="lifeNote" placeholder="A small win, something that needs attention, or how the day felt."></textarea></div>
+   <button class="btn primary" id="saveNotes" style="margin-top:10px">Save today's notes</button><span class="small" id="saveStatus" style="margin-left:8px"></span>
+  </div>
+  <div class="card span6">
+   <h2>Keep the anchors</h2>
+   <div class="task"><span>🌙</span><label>Protect 8 hours of sleep</label><span class="tag">1–9 AM target</span></div>
+   <div class="task"><span>🍽️</span><label>Finish dinner by 7:30 PM when possible</label></div>
+   <div class="task"><span>❤️</span><label>Two hours with your wife, 5 nights/week</label></div>
+   <div class="task"><span>↩</span><label>Missed a block? Resume at the next planned block.</label></div>
+   <p class="small">These are anchors, not reasons to mark a day as failed.</p>
+  </div>
+ </div>
+</section>
+
+<section id="week" class="view">
+ <div class="between"><div><div class="eyebrow">YOUR DEFAULT RHYTHM</div><h2>Weekly plan</h2></div><button class="btn smallbtn" id="editPlan">Edit weekly plan</button></div>
+ <div class="notice" style="margin-bottom:13px">Draft schedule based on what you've shared. Saturday HAMT duties and commute details are left editable; adjust any block that doesn't match reality.</div>
+ <div class="week" id="weekGrid"></div>
+ <div class="card" style="margin-top:13px">
+  <h2>Weekly allocation</h2><div class="grid">
+   <div class="span4"><div class="kpi">4 days</div><div class="small">Gym · 60 minutes</div></div>
+   <div class="span4"><div class="kpi">4 blocks</div><div class="small">Music production · Flow Machina / Mukhota</div></div>
+   <div class="span4"><div class="kpi">1 session</div><div class="small">Vocal lesson + short keyboard practice</div></div>
+  </div>
+  <p class="small" style="margin-top:12px">Suggested workout days: Monday, Tuesday, Thursday, Saturday. Sunday stays a buffer/recovery day. Keep keyboard practices short (15–20 min), with one longer focused session if the week allows.</p>
+ </div>
+</section>
+
+<section id="progress" class="view">
+ <div class="eyebrow">CONSISTENCY ≠ PROGRESS</div><h2>Progress dashboard</h2>
+ <div class="grid">
+  <div class="card span4"><div class="small">This week's completion</div><div class="big" id="progressPercent">0%</div><div class="bar"><i id="progressBar" style="width:0%"></i></div></div>
+  <div class="card span4"><div class="small">Completed / partial sessions</div><div class="big" id="progressCount">0</div><div class="small">Across tracked tasks</div></div>
+  <div class="card span4"><div class="small">Days with notes</div><div class="big" id="noteDays">0</div><div class="small">Reflection and evidence of progress</div></div>
+  <div class="card span12"><h2>Recent progress notes</h2><div id="notesHistory" class="stack"></div></div>
+ </div>
+</section>
+
+<section id="reset" class="view">
+ <div class="eyebrow">LIFE HAPPENS</div><h2>Return to routine</h2>
+ <p class="muted">Choose what disrupted the week. The aim is to reduce the plan, protect the essentials and reconnect — not punish yourself with make-up work.</p>
+ <div class="grid">
+  <div class="card span6"><h2>Choose your mode</h2>
+   <div class="stack">
+    <button class="btn ghost" data-mode="urgent">⚡ Urgent commitment / unexpected work</button>
+    <button class="btn ghost" data-mode="travel">🧳 Travel / away from home</button>
+    <button class="btn ghost" data-mode="low">🌿 Low energy / need a lighter day</button>
+    <button class="btn ghost" data-mode="normal">↩ Return to normal routine</button>
+   </div><div id="modeResult" class="notice" style="margin-top:13px">Pick a mode to see a gentle reset plan.</div>
+  </div>
+  <div class="card span6"><h2>Rules that protect momentum</h2>
+   <div class="progressitem"><b>Never miss twice by default.</b><div class="small">If a session is missed, continue with the next scheduled one.</div></div>
+   <div class="progressitem"><b>No doubling up.</b><div class="small">Do not overload tomorrow to compensate for today.</div></div>
+   <div class="progressitem"><b>48-hour pause before redesigning.</b><div class="small">Park new ideas; review them on Sunday, not during a difficult day.</div></div>
+   <div class="progressitem"><b>80% is a strong week.</b><div class="small">Track return speed and learning, not perfect streaks.</div></div>
+  </div>
+ </div>
+</section>
+
+<section id="settings" class="view">
+ <div class="eyebrow">YOUR DATA STAYS WITH YOU</div><h2>Settings & backup</h2>
+ <div class="grid">
+  <div class="card span6"><h2>Personalise the plan</h2>
+   <div class="field"><label>Wake-up time</label><input id="wakeTime" value="09:00" type="time"></div>
+   <div class="field"><label>Sleep time</label><input id="sleepTime" value="01:00" type="time"></div>
+   <div class="field"><label>HAMT / teaching days and notes</label><input id="hamtDays" value="Monday–Saturday (edit to match actual duties)"></div>
+   <button class="btn primary" id="saveSettings" style="margin-top:10px">Save settings</button>
+  </div>
+  <div class="card span6"><h2>Backup & restore</h2><p class="small">Your entries are saved in this browser on this device. Export a backup regularly, especially before changing phones or browsers.</p>
+   <div class="row"><button class="btn primary" id="exportData">Export backup</button><label class="btn" for="importFile">Import backup</label><input id="importFile" type="file" accept="application/json" class="hidden"></div>
+   <p class="small" id="backupStatus"></p>
+   <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
+   <button class="btn danger" id="clearData">Clear all local data</button>
+  </div>
+  <div class="card span12"><h2>How this free version works</h2><p class="small">No subscription, account or paid API. This is a static web app using browser storage. You can host it free on GitHub Pages and add it to your iPhone Home Screen. Data does not automatically sync across devices; use Export/Import for backup or transfer. A shared cloud database can be added later if you want sync, but it is not required for this version.</p></div>
+ </div>
+</section>
+<footer>Built for consistency, not perfection · Your data is stored locally in this browser</footer>
+</div>
+<script>
+const KEY='inmotion2027.v1';
+const defaultPlan=[
+ {day:'Monday',items:['Flow Machina / Mukhota studio block · 90 min','Gym · 60 min','HAMT teaching / work','Wife time · 2 hours']},
+ {day:'Tuesday',items:['Keyboard focused practice · 45–60 min','Gym · 60 min','HAMT teaching / work','Wife time · 2 hours']},
+ {day:'Wednesday',items:['Flow Machina / Mukhota studio block · 90 min','HAMT teaching / work','Vocal lesson (weekly)','Wife time · 2 hours']},
+ {day:'Thursday',items:['Flow Machina / Mukhota studio block · 90 min','Gym · 60 min','HAMT teaching / work','Wife time · 2 hours']},
+ {day:'Friday',items:['Creative studio block · 90 min','HAMT teaching / work','Keyboard · 15–20 min','Wife time · 2 hours']},
+ {day:'Saturday',items:['Music session · 90 min','Gym · 60 min','HAMT duties (edit as needed)','Wife time · 2 hours']},
+ {day:'Sunday',items:['Buffer / recovery day','Weekly review · 20 min','Home / personal chores','Time together']}
+];
+let data=load();
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||{plan:defaultPlan,days:{},settings:{}}}catch(e){return {plan:defaultPlan,days:{},settings:{}}}}
+function save(){localStorage.setItem(KEY,JSON.stringify(data))}
+const $=id=>document.getElementById(id);
+const fmt=d=>new Date(d+'T12:00:00').toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'short'});
+const iso=d=>{let x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
+function monday(d){let x=new Date(d+'T12:00:00');let n=(x.getDay()+6)%7;x.setDate(x.getDate()-n);return iso(x)}
+function dayData(date){if(!data.days[date])data.days[date]={tasks:null,creative:'',life:''};return data.days[date]}
+function tasksFor(date){let d=dayData(date);if(!d.tasks){let dow=(new Date(date+'T12:00:00').getDay()+6)%7;d.tasks=data.plan[dow].items.map((t,i)=>({id:date+'-'+i,text:t,status:'pending'}));save()}return d.tasks}
+let selected=iso(new Date());
+function setDate(date){selected=date;$('datePick').value=date;$('todayHeading').textContent=fmt(date);$('todayLabel').textContent=fmt(date);renderToday()}
+function renderToday(){
+ let d=dayData(selected),tasks=tasksFor(selected);
+ $('todayTasks').innerHTML=tasks.map(t=>`<div class="task"><input type="checkbox" ${t.status==='done'?'checked':''} data-id="${esc(t.id)}" aria-label="Complete task"><label>${esc(t.text)}</label><select data-status="${esc(t.id)}" style="width:112px;padding:6px;font-size:12px"><option value="pending" ${t.status==='pending'?'selected':''}>Planned</option><option value="done" ${t.status==='done'?'selected':''}>Done</option><option value="partial" ${t.status==='partial'?'selected':''}>Partial</option><option value="skipped" ${t.status==='skipped'?'selected':''}>Skipped</option></select><button class="btn smallbtn" data-remove="${esc(t.id)}">×</button></div>`).join('')||'<div class="empty">No tasks for this day yet.</div>';
+ $('creativeNote').value=d.creative||'';$('lifeNote').value=d.life||'';
+ $('todayTasks').querySelectorAll('input[type=checkbox]').forEach(el=>el.addEventListener('change',()=>setStatus(el.dataset.id,el.checked?'done':'pending')));
+ $('todayTasks').querySelectorAll('[data-status]').forEach(el=>el.addEventListener('change',()=>setStatus(el.dataset.status,el.value)));
+ $('todayTasks').querySelectorAll('[data-remove]').forEach(el=>el.addEventListener('click',()=>{d.tasks=d.tasks.filter(t=>t.id!==el.dataset.remove);save();renderToday();renderStats()}));
+ renderStats();
+}
+function setStatus(id,status){tasksFor(selected).find(t=>t.id===id).status=status;save();renderToday()}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function weekDates(){let start=monday(selected);return Array.from({length:7},(_,i)=>{let d=new Date(start+'T12:00:00');d.setDate(d.getDate()+i);return iso(d)})}
+function counts(dates){let all=[],done=0;dates.forEach(date=>tasksFor(date).forEach(t=>{all.push(t);if(t.status==='done'||t.status==='partial')done++}));return {done,total:all.length,pct:all.length?Math.round(done/all.length*100):0}}
+function renderStats(){let c=counts(weekDates());$('weekPercent').textContent=c.pct+'%';$('weekDone').textContent=c.done+' / '+c.total;$('weekBar').style.width=c.pct+'%';$('progressPercent').textContent=c.pct+'%';$('progressBar').style.width=c.pct+'%';$('progressCount').textContent=c.done;
+ let n=Object.values(data.days).filter(d=>(d.creative||'').trim()||(d.life||'').trim()).length;$('noteDays').textContent=n;renderHistory()}
+function renderWeek(){let dates=weekDates();$('weekGrid').innerHTML=dates.map((date,i)=>{let tasks=tasksFor(date),c=counts([date]),today=date===iso(new Date());return `<div class="day ${today?'current':''}"><h3>${data.plan[i].day}<span class="tag">${c.pct}%</span></h3><p>${fmt(date)}</p>${tasks.map(t=>`<p>${t.status==='done'?'✓':t.status==='partial'?'◐':t.status==='skipped'?'–':'○'} ${esc(t.text)}</p>`).join('')}</div>`}).join('');}
+function renderHistory(){let arr=Object.entries(data.days).filter(([k,v])=>(v.creative||'').trim()||(v.life||'').trim()).sort((a,b)=>b[0].localeCompare(a[0])).slice(0,12);$('notesHistory').innerHTML=arr.length?arr.map(([date,d])=>`<div class="progressitem"><div class="between"><b>${fmt(date)}</b><span class="tag">Reflection</span></div>${d.creative?`<p>${esc(d.creative)}</p>`:''}${d.life?`<p class="small">${esc(d.life)}</p>`:''}</div>`).join(''):'<div class="empty">Your progress notes will appear here. Record outcomes, not just hours.</div>'}
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===b.dataset.view));if(b.dataset.view==='week')renderWeek();if(b.dataset.view==='progress')renderStats()}));
+$('datePick').addEventListener('change',e=>setDate(e.target.value));
+$('addTask').addEventListener('click',()=>{let text=prompt('What would you like to add today?');if(text&&text.trim()){tasksFor(selected).push({id:selected+'-'+Date.now(),text:text.trim(),status:'pending'});save();renderToday()}});
+$('saveNotes').addEventListener('click',()=>{let d=dayData(selected);d.creative=$('creativeNote').value;d.life=$('lifeNote').value;save();$('saveStatus').textContent='Saved';renderStats();setTimeout(()=>$('saveStatus').textContent='',1800)});
+$('editPlan').addEventListener('click',()=>{let day=prompt('Which day? Enter 1 Monday, 2 Tuesday … 7 Sunday');let i=Number(day)-1;if(i<0||i>6||!Number.isInteger(i))return;let current=data.plan[i].items.join('\n');let next=prompt('Edit this day — one activity per line:',current);if(next!==null){data.plan[i].items=next.split('\n').map(x=>x.trim()).filter(Boolean);save();renderWeek()}});
+const modeCopy={urgent:'For the next 24–48 hours: keep HAMT commitments and essential home/relationship anchors. Choose just one 20–30 minute music touchpoint and skip non-essential make-up work. Resume the next scheduled block.',travel:'Maintenance mode: optional 20 minutes of music ideas, a short keyboard touch, walking/mobility if practical, and protect sleep. Move the vocal lesson only if needed. No backlog on return.',low:'Minimum viable day: eat regularly, take a short walk or rest, do 10 minutes of music or keyboard only if it feels restorative, and keep your evening connection. Tomorrow is a fresh scheduled day.',normal:'Return to the normal plan from the next scheduled block. Do not repay missed sessions. Reassess the week during your Sunday review.'};
+document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>{$('modeResult').textContent=modeCopy[b.dataset.mode]}));
+$('saveSettings').addEventListener('click',()=>{data.settings={wake:$('wakeTime').value,sleep:$('sleepTime').value,hamt:$('hamtDays').value};save();$('backupStatus').textContent='Settings saved.'});
+$('exportData').addEventListener('click',()=>{let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='in-motion-2027-backup.json';a.click();URL.revokeObjectURL(a.href);$('backupStatus').textContent='Backup exported.'});
+$('importFile').addEventListener('change',async e=>{let f=e.target.files[0];if(!f)return;try{let incoming=JSON.parse(await f.text());if(!incoming.days||!incoming.plan)throw Error();data=incoming;save();setDate(selected);renderWeek();$('backupStatus').textContent='Backup restored.'}catch(err){$('backupStatus').textContent='Could not read that backup file.'}});
+$('clearData').addEventListener('click',()=>{if(confirm('Delete all 2027: In Motion data saved in this browser? Export a backup first if you need it.')){localStorage.removeItem(KEY);data=load();setDate(selected);renderWeek();$('backupStatus').textContent='Local data cleared.'}});
+if(data.settings){$('wakeTime').value=data.settings.wake||'09:00';$('sleepTime').value=data.settings.sleep||'01:00';$('hamtDays').value=data.settings.hamt||'Monday–Saturday (edit to match actual duties)'}
+setDate(selected);renderWeek();save();
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script>
+</body></html>
