@@ -117,19 +117,34 @@ footer{color:var(--muted);font-size:11px;text-align:center;margin-top:22px}
    <div class="field"><label>HAMT / teaching days and notes</label><input id="hamtDays" value="Monday–Saturday (edit to match actual duties)"></div>
    <button class="btn primary" id="saveSettings" style="margin-top:10px">Save settings</button>
   </div>
-  <div class="card span6"><h2>Backup & restore</h2><p class="small">Your entries are saved in this browser on this device. Export a backup regularly, especially before changing phones or browsers.</p>
+  <div class="card span6"><h2>Backup & restore</h2><p class="small">Local storage remains active as a safety net. Export a backup occasionally too.</p>
    <div class="row"><button class="btn primary" id="exportData">Export backup</button><label class="btn" for="importFile">Import backup</label><input id="importFile" type="file" accept="application/json" class="hidden"></div>
    <p class="small" id="backupStatus"></p>
    <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
    <button class="btn danger" id="clearData">Clear all local data</button>
   </div>
-  <div class="card span12"><h2>How this free version works</h2><p class="small">No subscription, account or paid API. This is a static web app using browser storage. You can host it free on GitHub Pages and add it to your iPhone Home Screen. Data does not automatically sync across devices; use Export/Import for backup or transfer. A shared cloud database can be added later if you want sync, but it is not required for this version.</p></div>
+  <div class="card span12"><div class="between"><h2>Cloud backup & sync</h2><span class="tag" id="cloudStatus">Not connected</span></div>
+   <p class="small">Connect a free Supabase project. Use the same account on your iPhone and computer. Your data stays private to your signed-in account.</p>
+   <div class="grid">
+    <div class="span6 field"><label>Supabase Project URL</label><input id="sbUrl" placeholder="https://your-project.supabase.co" autocomplete="url"></div>
+    <div class="span6 field"><label>Supabase publishable / anon key</label><input id="sbKey" placeholder="sb_publishable_… or legacy anon key" autocomplete="off"></div>
+    <div class="span6 field"><label>Email</label><input id="cloudEmail" type="email" placeholder="you@example.com" autocomplete="email"></div>
+    <div class="span6 field"><label>Password</label><input id="cloudPassword" type="password" placeholder="Your Supabase account password" autocomplete="current-password"></div>
+   </div>
+   <div class="row" style="margin-top:10px"><button class="btn" id="saveCloudConfig">Save project details</button><button class="btn primary" id="cloudSignup">Create account</button><button class="btn" id="cloudLogin">Sign in & sync</button><button class="btn ghost" id="cloudSyncNow">Sync now</button><button class="btn ghost" id="cloudLogout">Sign out</button></div>
+   <p class="small" id="cloudMessage" aria-live="polite">Step 1: create a Supabase project and run the SQL instructions supplied with this app.</p>
+   <p class="small">Security: only the publishable/anon key belongs here. Never paste a service-role or secret key into this website. Row Level Security must be enabled on the table.</p>
+  </div>
+  <div class="card span12"><h2>How the free cloud version works</h2><p class="small">Supabase Free includes a small Postgres database and authentication. Free projects may pause after a week of inactivity, and the Free plan does not include automatic daily database backups. This app therefore syncs your data to the cloud, but you should still export a JSON backup occasionally.</p></div>
  </div>
 </section>
 <footer>Built for consistency, not perfection · Your data is stored locally in this browser</footer>
 </div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const KEY='inmotion2027.v1';
+const CLOUDCFG='inmotion2027.supabase.config';
+let cloudClient=null,cloudUser=null,cloudTimer=null,cloudBusy=false;
 const defaultPlan=[
  {day:'Monday',items:['Flow Machina / Mukhota studio block · 90 min','Gym · 60 min','HAMT teaching / work','Wife time · 2 hours']},
  {day:'Tuesday',items:['Keyboard focused practice · 45–60 min','Gym · 60 min','HAMT teaching / work','Wife time · 2 hours']},
@@ -141,7 +156,19 @@ const defaultPlan=[
 ];
 let data=load();
 function load(){try{return JSON.parse(localStorage.getItem(KEY))||{plan:defaultPlan,days:{},settings:{}}}catch(e){return {plan:defaultPlan,days:{},settings:{}}}}
-function save(){localStorage.setItem(KEY,JSON.stringify(data))}
+function save(){localStorage.setItem(KEY,JSON.stringify(data));scheduleCloudSave()}
+function cloudMsg(message){const el=$('cloudMessage');if(el)el.textContent=message}
+function cloudBadge(message){const el=$('cloudStatus');if(el)el.textContent=message}
+function savedConfig(){try{return JSON.parse(localStorage.getItem(CLOUDCFG)||'{}')}catch(e){return {}}}
+function saveConfig(){const cfg={url:$('sbUrl').value.trim().replace(/\/$/,''),key:$('sbKey').value.trim()};localStorage.setItem(CLOUDCFG,JSON.stringify(cfg));return cfg}
+function setupCloud(){const cfg=savedConfig();if(!cfg.url||!cfg.key){cloudMsg('Enter your Supabase Project URL and publishable/anon key, then save.');return false}if(!window.supabase||!window.supabase.createClient){cloudMsg('Supabase library did not load. Check your internet connection and reload.');return false}cloudClient=window.supabase.createClient(cfg.url,cfg.key);cloudBadge('Ready to sign in');cloudMsg('Project details saved. Create an account or sign in.');return true}
+function scheduleCloudSave(){if(!cloudUser||!cloudClient||cloudBusy)return;clearTimeout(cloudTimer);cloudTimer=setTimeout(pushCloud,1200)}
+async function pushCloud(){if(!cloudUser||!cloudClient||cloudBusy)return;cloudBusy=true;cloudBadge('Syncing…');try{const payload={user_id:cloudUser.id,app_state:data,updated_at:new Date().toISOString()};const {error}=await cloudClient.from('inmotion_backups').upsert(payload,{onConflict:'user_id'});if(error)throw error;cloudBadge('Synced ✓');cloudMsg('Cloud backup updated '+new Date().toLocaleTimeString()+'.')}catch(e){cloudBadge('Sync error');cloudMsg('Cloud save failed: '+e.message+'. Your local copy is still safe; try Sync now.')}finally{cloudBusy=false}}
+async function pullCloud(){if(!cloudClient||!cloudUser)return;cloudBadge('Checking cloud…');try{const {data:row,error}=await cloudClient.from('inmotion_backups').select('app_state,updated_at').eq('user_id',cloudUser.id).maybeSingle();if(error)throw error;const localHas=Object.values(data.days||{}).some(d=>(d.creative||'').trim()||(d.life||'').trim()||(d.tasks||[]).some(t=>t.status!=='pending'||!String(t.id).match(/^\d{4}-\d{2}-\d{2}-\d+$/)))||Object.keys(data.settings||{}).length>0||data.plan.some((d,i)=>JSON.stringify(d.items)!==JSON.stringify(defaultPlan[i].items));if(row&&row.app_state){if(localHas){const useCloud=confirm('A cloud backup already exists. Press OK to load the cloud copy onto this device (replacing its local data). Press Cancel to keep this device’s local data and upload it to the cloud.');if(useCloud){data=row.app_state;localStorage.setItem(KEY,JSON.stringify(data));}else{await pushCloud();}}else{data=row.app_state;localStorage.setItem(KEY,JSON.stringify(data));}}else{await pushCloud()}setDate(selected);renderWeek();renderStats();cloudBadge('Synced ✓');cloudMsg(row?'Cloud data loaded / checked.':'Your existing local data has been backed up to the cloud.')}catch(e){cloudBadge('Sync error');cloudMsg('Could not read cloud backup: '+e.message+'. Check the SQL table and Row Level Security policies.') }}
+async function cloudSignUp(){if(!setupCloud())return;const email=$('cloudEmail').value.trim(),password=$('cloudPassword').value;if(!email||password.length<8){cloudMsg('Enter a valid email and a password of at least 8 characters.');return}cloudMsg('Creating your account…');const {data,error}=await cloudClient.auth.signUp({email,password});if(error){cloudMsg('Sign-up failed: '+error.message);return}if(data.session){cloudUser=data.user;await pullCloud()}else cloudMsg('Account created. Check your email for a confirmation link, then return here and sign in.')}
+async function cloudLogin(){if(!setupCloud())return;const email=$('cloudEmail').value.trim(),password=$('cloudPassword').value;if(!email||!password){cloudMsg('Enter your email and password.');return}cloudMsg('Signing in…');const {data,error}=await cloudClient.auth.signInWithPassword({email,password});if(error){cloudMsg('Sign-in failed: '+error.message);return}cloudUser=data.user;await pullCloud()}
+async function cloudLogout(){if(cloudClient)await cloudClient.auth.signOut();cloudUser=null;cloudBadge('Signed out');cloudMsg('Signed out. Your local data remains on this device.')}
+async function cloudInit(){const cfg=savedConfig();if(cfg.url)$('sbUrl').value=cfg.url;if(cfg.key)$('sbKey').value=cfg.key;if(cfg.url&&cfg.key&&setupCloud()){const {data:sessionData}=await cloudClient.auth.getSession();if(sessionData.session){cloudUser=sessionData.session.user;await pullCloud()}else cloudBadge('Ready to sign in')}}
 const $=id=>document.getElementById(id);
 const fmt=d=>new Date(d+'T12:00:00').toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'short'});
 const iso=d=>{let x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
@@ -177,9 +204,14 @@ document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',(
 $('saveSettings').addEventListener('click',()=>{data.settings={wake:$('wakeTime').value,sleep:$('sleepTime').value,hamt:$('hamtDays').value};save();$('backupStatus').textContent='Settings saved.'});
 $('exportData').addEventListener('click',()=>{let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='in-motion-2027-backup.json';a.click();URL.revokeObjectURL(a.href);$('backupStatus').textContent='Backup exported.'});
 $('importFile').addEventListener('change',async e=>{let f=e.target.files[0];if(!f)return;try{let incoming=JSON.parse(await f.text());if(!incoming.days||!incoming.plan)throw Error();data=incoming;save();setDate(selected);renderWeek();$('backupStatus').textContent='Backup restored.'}catch(err){$('backupStatus').textContent='Could not read that backup file.'}});
+$('saveCloudConfig').addEventListener('click',()=>{saveConfig();setupCloud()});
+$('cloudSignup').addEventListener('click',cloudSignUp);
+$('cloudLogin').addEventListener('click',cloudLogin);
+$('cloudLogout').addEventListener('click',cloudLogout);
+$('cloudSyncNow').addEventListener('click',async()=>{if(!cloudUser){cloudMsg('Sign in first.');return}await pushCloud()});
 $('clearData').addEventListener('click',()=>{if(confirm('Delete all 2027: In Motion data saved in this browser? Export a backup first if you need it.')){localStorage.removeItem(KEY);data=load();setDate(selected);renderWeek();$('backupStatus').textContent='Local data cleared.'}});
 if(data.settings){$('wakeTime').value=data.settings.wake||'09:00';$('sleepTime').value=data.settings.sleep||'01:00';$('hamtDays').value=data.settings.hamt||'Monday–Saturday (edit to match actual duties)'}
-setDate(selected);renderWeek();save();
+setDate(selected);renderWeek();save();cloudInit();
 if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script>
 </body></html>
